@@ -21,7 +21,10 @@ class CommitmentsController < ApplicationController
         @events = Commitment.joins(:user).where(users: { suspended: false }).
           group([:date, :type]).count.map do |key, count|
           commitment_class = key[1].constantize
-          { color: commitment_class.display_color,
+          # Colored via CSS class (see commitments.css.scss), not FullCalendar's
+          # `color` option: that renders an inline style attribute, which the
+          # content security policy blocks.
+          { className: "calendar-event-#{commitment_class.bootstrap_class_suffix}",
             start: key[0].strftime('%Y-%m-%d'),
             title: "#{commitment_class.display_text}: #{count}" }
         end

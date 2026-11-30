@@ -55,10 +55,6 @@ class Commitment < ApplicationRecord
     self.class.bootstrap_class_suffix
   end
 
-  def display_color
-    self.class.display_color
-  end
-
   def display_text
     self.class.display_text
   end

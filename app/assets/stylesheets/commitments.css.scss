@@ -2,6 +2,26 @@
 // They will automatically be included in application.css.
 // You can use Sass (SCSS) here: http://sass-lang.com/
 
+@import "bootstrap/variables";
+
+// Calendar events share the Bootstrap label colors used in commitment lists
+// (`label-#{bootstrap_class_suffix}`), so both views stay in sync.
+$calendar-event-colors: (
+  default: $label-default-bg,
+  primary: $label-primary-bg,
+  success: $label-success-bg,
+  info:    $label-info-bg,
+  warning: $label-warning-bg,
+  danger:  $label-danger-bg
+);
+
+@each $suffix, $color in $calendar-event-colors {
+  .fc-event.calendar-event-#{$suffix} {
+    background-color: $color;
+    border-color: $color;
+  }
+}
+
 .date-input-container {
   text-align: right;
   margin-bottom: 15px;
