@@ -9,12 +9,17 @@
     <%= csp_meta_tag %>
 
     <%# Google tag (GA4). Inline script must go through javascript_tag so it gets the CSP nonce. %>
-    <%= javascript_include_tag 'https://www.googletagmanager.com/gtm.js?id=G-PVM8P0GWQ9', async: true %>
+    <%# It comes before the async loader so its commands (incl. user_id) are queued in dataLayer %>
+    <%# before gtm.js runs, even when gtm.js is cached and executes immediately. %>
     <%= javascript_tag do %>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
+      <% if current_user %>
+      gtag('set', { user_id: <%= current_user.id.to_s.to_json.html_safe %> });
+      <% end %>
     <% end %>
+    <%= javascript_include_tag 'https://www.googletagmanager.com/gtm.js?id=G-PVM8P0GWQ9', async: true %>
 
     <!-- Le HTML5 shim, for IE6-8 support of HTML elements -->
     <!--[if lt IE 9]>
