@@ -28,5 +28,9 @@ module Nsnsp
     # Active Storage isn't used, so don't look for an image variant processor
     # (avoids a warning about the missing image_processing gem).
     config.active_storage.variant_processor = :disabled
+
+    # Action Cable isn't used (there are no channels), so don't mount its
+    # WebSocket endpoint at /cable.
+    config.action_cable.mount_path = nil
   end
 end
