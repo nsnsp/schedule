@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/nsnsp_test
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Ruby version comes from .ruby-version
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      # Node.js compiles the assets; same version as the deploy (package.json)
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+
+      # Steps are defined in config/ci.rb, so this is the same as bin/ci locally
+      - name: Run bin/ci
+        run: bin/ci
+
+  # Merges a Dependabot pull request by itself once the tests above have
+  # passed, but only a routine one: it changes nothing except Gemfile.lock, and
+  # no gem moves to a new major version. Anything else waits for a person.
+  dependabot-merge:
+    name: Merge routine Dependabot update
+    needs: test
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    # The only job that may write. It never checks out or runs the pull
+    # request's code; it reads the change through the API.
+    permissions:
+      contents: write
+      pull-requests: write
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - name: Check that the update is routine
+        id: check
+        run: |
+          set -euo pipefail
+
+          gh api "repos/$REPO/pulls/$PR/files" > files.json
+
+          # Prints why the update is not routine, or nothing if it is.
+          reason=$(ruby - files.json <<'RUBY'
+          require "json"
+
+          files = JSON.parse(File.read(ARGV.fetch(0)))
+          names = files.map { |file| file["filename"] }
+
+          unless names == ["Gemfile.lock"]
+            puts "it changes more than Gemfile.lock (#{names.join(', ')})"
+            exit
+          end
+
+          patch = files.first["patch"]
+          unless patch
+            puts "GitHub did not include the Gemfile.lock diff"
+            exit
+          end
+
+          # Lockfile lines such as "-    rack (3.2.8)" and "+    rack (3.2.9)":
+          # the gem's name and the first number of its version.
+          removed = patch.scan(/^-    (\S+) \((\d+)/).to_h
+          added   = patch.scan(/^\+    (\S+) \((\d+)/).to_h
+          majors  = added.select { |name, major| removed.key?(name) && removed[name] != major }
+
+          unless majors.empty?
+            list = majors.map { |name, major| "#{name} #{removed[name]} to #{major}" }
+            puts "it moves a gem to a new major version (#{list.join(', ')})"
+          end
+          RUBY
+          )
+
+          if [ -n "$reason" ]; then
+            echo "Left for a person to merge: $reason." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "routine=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "routine=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The sha makes sure that what gets merged is exactly what was tested.
+      - name: Merge
+        if: steps.check.outputs.routine == 'true'
+        run: |
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" \
+            -f merge_method=merge -f sha="$HEAD_SHA" --jq .message |
+            tee -a "$GITHUB_STEP_SUMMARY"

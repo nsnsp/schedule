@@ -1,11 +1,31 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+# Dependabot version updates. Security updates are separate and are switched
+# on in the repository's settings.
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+#
+# The CI workflow merges a Dependabot pull request by itself when the tests
+# pass, it changes only Gemfile.lock, and no gem moves to a new major version.
 
 version: 2
 updates:
-  - package-ecosystem: "" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  # Once a month, bring Gemfile.lock up to date, like running `bundle update`.
+  # Minor and patch updates arrive together in one pull request; each major
+  # update gets its own. The Gemfile is never edited, so the versions held
+  # there (such as json 2.x and rails 8.1.x) stay held.
+  - package-ecosystem: "bundler"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    versioning-strategy: lockfile-only
+    groups:
+      gems:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # The actions used by the workflows in .github/workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
       interval: "monthly"

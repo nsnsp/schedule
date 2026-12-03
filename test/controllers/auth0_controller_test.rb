@@ -2,14 +2,8 @@ require 'test_helper'
 
 class Auth0ControllerTest < ActionDispatch::IntegrationTest
   setup do
-    OmniAuth.config.test_mode = true
     @user = User.create!(first_name: 'Pat', last_name: 'Roller',
                          email: 'pat@example.com')
-  end
-
-  teardown do
-    OmniAuth.config.mock_auth[:auth0] = nil
-    OmniAuth.config.test_mode = false
   end
 
   test 'a social login is linked to the user with its email' do
