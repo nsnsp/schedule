@@ -10,11 +10,15 @@
       <li><strong><%= c.display_text %> – </strong> <%= c.user.name %></li>
     <% end %>
   </ul>
-<% else %>
+<% elsif @quote %>
   <p class="lead">No Nationals are signed up <%= @day_description %>, but here's a great quote:</p>
 
   <p class="callout">
-    "<%= @quote[:quoteText].strip %>"
-    <br>―<strong><%= @quote[:quoteAuthor].strip %></strong>
+    "<%= @quote[:text] %>"
+    <% if @quote[:author].present? %>
+      <br>―<strong><%= @quote[:author] %></strong>
+    <% end %>
   </p>
+<% else %>
+  <p class="lead">No Nationals are signed up <%= @day_description %>.</p>
 <% end %>
