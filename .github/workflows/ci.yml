@@ -37,7 +37,7 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/nsnsp_test
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Ruby version comes from .ruby-version
       - uses: ruby/setup-ruby@v1
