@@ -16,12 +16,6 @@ class Auth0Controller < ApplicationController
       identity.email_verified = auth[:extra][:raw_info][:email_verified]
     end
 
-    # Auth0 is the only trustworthy source for an identity's email address and
-    # whether it has been verified, so refresh both on every login rather than
-    # only when the identity is first created.
-    identity.update!(email: auth[:info][:email],
-                     email_verified: auth[:extra][:raw_info][:email_verified])
-
     if identity.provider_is?('auth0') && !identity.email_verified?
       failure_message = 'Account created – please check your email for a ' \
                         'verification link.'
@@ -50,24 +44,6 @@ class Auth0Controller < ApplicationController
     }.to_query
 
     redirect_to uri.to_s, allow_other_host: true
-  end
-
-  # Auth0 redirects the browser here after someone follows the link in their
-  # verification email. Nothing about this request is authenticated – anyone can
-  # craft the URL – so it must never change any data or sign anyone in. Whether
-  # an address has really been verified is read from Auth0 at the next login
-  # (see #callback).
-  def verify_email
-    # Auth0 sends us this - it should always be present and "true"
-    unless params[:success] == 'true'
-      message = params[:message]
-      message[0] = message[0].chr.downcase unless message.blank?
-      redirect_to root_url, alert: "Email verification failed – #{message}"
-      return
-    end
-
-    redirect_to root_url,
-                notice: 'Email address verified – please log in to continue.'
   end
 
   def password_reset
