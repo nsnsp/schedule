@@ -51,6 +51,13 @@ class Auth0ControllerTest < ActionDispatch::IntegrationTest
     assert_nil identity.user
   end
 
+  test 'there is no password reset redirect' do
+    get '/auth/auth0/password_reset',
+        params: { success: 'true', message: 'You can now log in' }
+
+    assert_response :not_found
+  end
+
   private
 
   def log_in(uid:, email_verified:, email: @user.email)

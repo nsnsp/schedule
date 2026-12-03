@@ -46,17 +46,6 @@ class Auth0Controller < ApplicationController
     redirect_to uri.to_s, allow_other_host: true
   end
 
-  def password_reset
-    message = params[:message]
-    message[0] = message[0].chr.downcase unless message.blank?
-
-    if params[:success] == 'true'
-      redirect_to root_url, notice: "Password reset – #{message}"
-    else
-      redirect_to root_url, alert: "Password not reset – #{message}"
-    end
-  end
-
   private
 
   def evaluate_message(object, *args)
