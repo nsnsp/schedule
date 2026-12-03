@@ -171,7 +171,7 @@ class UsersController < ApplicationController
     permitted << :daily_schedule_notification if
       can? :manage_daily_schedule_notification, User.find_by_id(params[:id])
     permitted << :early_schedule_notification if
-      can? :early_schedule_notification, User.find_by_id(params[:id])
+      can? :manage_early_schedule_notification, User.find_by_id(params[:id])
 
     params[:user][:roles] = params[:user][:roles].try(:reject) { |key, val| val.to_i.zero? }
 

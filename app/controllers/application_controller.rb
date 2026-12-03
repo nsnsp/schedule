@@ -37,8 +37,14 @@ class ApplicationController < ActionController::Base
   end
 
   def verify_temporize_token
-    raise CanCan::AccessDenied unless
-      ENV['TEMPORIZE_TOKEN'] == params[:temporize_token]
+    expected = ENV['TEMPORIZE_TOKEN']
+
+    # Without a configured token there is nothing to check a request against
+    # (and a request with no token would match), so fail loudly instead.
+    raise 'TEMPORIZE_TOKEN is not set' if expected.blank?
+
+    raise CanCan::AccessDenied unless ActiveSupport::SecurityUtils.
+      secure_compare(expected, params[:temporize_token].to_s)
   end
 
   def after_sign_in_path_for(user)
