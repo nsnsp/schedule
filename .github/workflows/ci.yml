@@ -45,7 +45,7 @@ jobs:
           bundler-cache: true
 
       # Node.js compiles the assets; same version as the deploy (package.json)
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           node-version-file: package.json
 
