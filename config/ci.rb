@@ -3,9 +3,14 @@
 CI.run do
   step "Setup", "bin/setup --skip-server"
 
-  step "Security: Importmap vulnerability audit", "bin/importmap audit"
+  step "Code: Eager load check", "bin/rails zeitwerk:check"
   step "Tests: Rails", "bin/rails test"
   step "Tests: Seeds", "env RAILS_ENV=test bin/rails db:seed:replant"
+
+  # Compile the assets the way a deploy does, then remove them again so that
+  # they don't shadow the live assets in development.
+  step "Assets: Precompile", "env RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 " \
+                             "bin/rails assets:precompile assets:clobber"
 
   # Optional: Run system tests
   # step "Tests: System", "bin/rails test:system"
