@@ -32,8 +32,6 @@ Rails.application.routes.draw do
   post '/logout' => 'auth0#logout'
   get '/auth/auth0/callback' => 'auth0#callback'
   get '/auth/failure' => 'auth0#failure'
-  get '/auth/auth0/verify_email' => 'auth0#verify_email'
-  get '/auth/auth0/password_reset' => 'auth0#password_reset'
 
   # static
   # get '/*id' => 'pages#show', as: :page, format: false

@@ -46,53 +46,6 @@ class Auth0Controller < ApplicationController
     redirect_to uri.to_s, allow_other_host: true
   end
 
-  def verify_email
-    # Auth0 sends us this - it should always be present and "true"
-    unless params[:success] == 'true'
-      message = params[:message]
-      message[0] = message[0].chr.downcase unless message.blank?
-      redirect_to root_url, alert: "Email verification failed – #{message}"
-      return
-    end
-
-    # We configure this param to be present in the Auth0 callback URL, to ensure
-    # that a malicious user can less easily craft a fake email verification GET.
-    # NOTE: someone could still easily obtain this value from a legit registration.
-    unless params[:secret_key] == ENV['AUTH0_VERIFY_EMAIL_CALLBACK_SECRET_KEY']
-      redirect_to root_url, alert: 'Email verification failed – bad secret key'
-      return
-    end
-
-    email = params[:email]
-    identity = Identity.find_by_auth0_email(email)
-
-    # Email address might not exist or the associated identity might have a
-    # provider other than auth0. Should never happen; protects against evil.
-    unless identity
-      message = "Email verification failed – unknown email address: #{email}"
-      redirect_to root_url, alert: message
-      return
-    end
-
-    identity.update!(email_verified: true)
-
-    handle_identity(identity,
-                    success_message: "Email address verified – you're all set!",
-                    failure_message: 'Email address verified – please ask an ' \
-                                     'administrator to approve your account.')
-  end
-
-  def password_reset
-    message = params[:message]
-    message[0] = message[0].chr.downcase unless message.blank?
-
-    if params[:success] == 'true'
-      redirect_to root_url, notice: "Password reset – #{message}"
-    else
-      redirect_to root_url, alert: "Password not reset – #{message}"
-    end
-  end
-
   private
 
   def evaluate_message(object, *args)
