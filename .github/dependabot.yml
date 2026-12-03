@@ -1,12 +1,16 @@
 # Dependabot version updates. Security updates are separate and are switched
 # on in the repository's settings.
 # https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+#
+# The CI workflow merges a Dependabot pull request by itself when the tests
+# pass, it changes only Gemfile.lock, and no gem moves to a new major version.
 
 version: 2
 updates:
-  # One pull request a month that brings Gemfile.lock up to date, like running
-  # `bundle update`. It never edits the Gemfile, so the versions held there
-  # (such as json 2.x and rails 8.1.x) stay held.
+  # Once a month, bring Gemfile.lock up to date, like running `bundle update`.
+  # Minor and patch updates arrive together in one pull request; each major
+  # update gets its own. The Gemfile is never edited, so the versions held
+  # there (such as json 2.x and rails 8.1.x) stay held.
   - package-ecosystem: "bundler"
     directory: "/"
     schedule:
@@ -16,6 +20,9 @@ updates:
       gems:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # The actions used by the workflows in .github/workflows
   - package-ecosystem: "github-actions"
