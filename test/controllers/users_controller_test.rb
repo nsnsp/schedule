@@ -68,6 +68,47 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_not @staff.early_schedule_notification
   end
 
+  test 'a user manager sees the old and new value of a change' do
+    @patroller.update!(phone: '5305551234')
+    @patroller.update!(phone: '5305559876')
+
+    sign_in_as @manager
+    get user_path(@patroller)
+
+    assert_response :success
+    assert_equal ['Phone', '5305551234', '5305559876'], last_change_cells
+  end
+
+  # Rows from earlier years can hold classes that today's PaperTrail no longer
+  # writes: a hash with indifferent access, and times that carry their zone.
+  test 'a user manager sees the values of a change recorded years ago' do
+    PaperTrail::Version.create!(
+      item_type: 'User', item_id: @patroller.id, event: 'update',
+      object_changes: <<~YAML
+        --- !ruby/hash:ActiveSupport::HashWithIndifferentAccess
+        phone:
+        - '5305551234'
+        - '5305559876'
+        updated_at:
+        - !ruby/object:ActiveSupport::TimeWithZone
+          utc: &1 2018-01-08 19:55:48.000000000 Z
+          zone: &2 !ruby/object:ActiveSupport::TimeZone
+            name: Etc/UTC
+          time: *1
+        - !ruby/object:ActiveSupport::TimeWithZone
+          utc: &3 2018-04-23 00:38:10.000000000 Z
+          zone: *2
+          time: *3
+      YAML
+    )
+
+    sign_in_as @manager
+    get user_path(@patroller)
+
+    assert_response :success
+    assert_equal ['Phone', '5305551234', '5305559876'], last_change_cells
+  end
+
   test 'a user manager cannot create a second user with the same name' do
     sign_in_as @manager
 
@@ -79,5 +120,13 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match(/already exists/, flash[:error])
+  end
+
+  private
+
+  # What, Old Value and New Value of the last row in the "Changes" table.
+  def last_change_cells
+    css_select('table.versions tbody tr').last.css('td').to_a.last(3).
+      map { |cell| cell.text.strip }
   end
 end

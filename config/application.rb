@@ -25,6 +25,21 @@ module Nsnsp
     # config.eager_load_paths << Rails.root.join("extras")
     config.time_zone = 'Pacific Time (US & Canada)'
 
+    # PaperTrail keeps each change as YAML in versions.object_changes and, since
+    # version 13, reads it back with YAML.safe_load, which refuses any class
+    # that isn't listed here. When it refuses, PaperTrail gives back an empty
+    # set of changes rather than raising, so the "Changes" tables lose their
+    # old and new values without any error.
+    #
+    # Time and Date are in nearly every row (updated_at, a commitment's date).
+    # The rest are what the PaperTrail and Rails versions of earlier years
+    # wrote into rows that are still in the table.
+    config.active_record.yaml_column_permitted_classes = [
+      Symbol, Date, Time,
+      ActiveSupport::TimeWithZone, ActiveSupport::TimeZone,
+      ActiveSupport::HashWithIndifferentAccess
+    ]
+
     # Active Storage isn't used, so don't look for an image variant processor
     # (avoids a warning about the missing image_processing gem).
     config.active_storage.variant_processor = :disabled
