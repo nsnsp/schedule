@@ -33,6 +33,11 @@ Rails.application.routes.draw do
   get '/auth/auth0/callback' => 'auth0#callback'
   get '/auth/failure' => 'auth0#failure'
 
+  # Touch icons in any size, such as /apple-touch-icon-240x240-precomposed.png.
+  # The names that exist in public/ never get this far.
+  get '/:name', to: 'touch_icons#show', format: false,
+                name: /apple-touch-icon(-\d+x\d+)?(-precomposed)?\.png/
+
   # static
   # get '/*id' => 'pages#show', as: :page, format: false
 
