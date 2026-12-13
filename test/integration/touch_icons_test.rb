@@ -6,27 +6,21 @@ require 'test_helper'
 class TouchIconsTest < ActionDispatch::IntegrationTest
   ICON = File.binread(Rails.public_path.join('apple-touch-icon-precomposed.png'))
 
-  %w[/apple-touch-icon.png /apple-touch-icon-precomposed.png].each do |path|
-    test "#{path} is served" do
-      get path
-
-      assert_response :success
-      assert_equal 'image/png', response.media_type
-    end
-  end
-
   %w[
+    /apple-touch-icon.png
+    /apple-touch-icon-precomposed.png
     /apple-touch-icon-240x240-precomposed.png
     /apple-touch-icon-180x180-precomposed.png
     /apple-touch-icon-180x180.png
     /apple-touch-icon-120x120-precomposed.png
   ].each do |path|
-    test "#{path} is served the 180x180 icon" do
+    test "#{path} is served the 512x512 icon" do
       get path
 
       assert_response :success
       assert_equal 'image/png', response.media_type
       assert_equal ICON, response.body
+      assert_equal [512, 512], png_size(response.body)
     end
   end
 
@@ -44,5 +38,12 @@ class TouchIconsTest < ActionDispatch::IntegrationTest
 
       assert_response :not_found
     end
+  end
+
+  private
+
+  # A PNG's width and height are the first two fields of its IHDR chunk.
+  def png_size(png)
+    png.byteslice(16, 8).unpack('NN')
   end
 end

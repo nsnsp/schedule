@@ -4,7 +4,9 @@
 # Apple devices and some crawlers guess at names with a size in them, such as
 # /apple-touch-icon-240x240-precomposed.png, and there is no end to the sizes
 # they try. Rather than keep a copy of the icon for each one, every size gets
-# the 180x180 icon, which devices scale to whatever they need.
+# the 512x512 icon, which devices scale down to whatever they need. (It is
+# app/assets/images/sawblade.svg in the favicon red on a white background,
+# since iOS shows transparent pixels as black.)
 #
 # It doesn't inherit from ApplicationController because an icon needs none of
 # the session or sign-in handling there.
