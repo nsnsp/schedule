@@ -47,8 +47,7 @@ Dev
 - If blowing away Gemfile.lock to recreate, [do this](https://devcenter.heroku.com/articles/bundler-version#known-upgrade-issues) after `bundle install`: `bundle lock --add-platform x86_64-linux`
 
 Deployment
-- production: manual deploy in Heroku
-- staging: push to `main`
+- production: every push to `main` deploys automatically
 - buildpacks: `heroku/nodejs`, then `heroku/ruby` (the Node.js version comes from `package.json`)
 
 Running migrations: `heroku run -a nsnsp rake --trace db:migrate`
