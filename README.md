@@ -15,6 +15,9 @@ Clean up daily email notifications
 
 **Notes**
 
+December 14, 2026 Update
+- Updated Ruby from 3.4.11 to 3.4.13 (security fixes for Regexp compilation and String case conversion)
+
 October 21, 2026 Update
 - Updated Heroku stack from 24 to 26
 - Updated Rails from 8.1.3.1 to 8.1.4
