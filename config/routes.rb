@@ -29,6 +29,10 @@ Rails.application.routes.draw do
 
   # auth0
   get '/login', to: redirect('/')
+  # A login starts with a POST to /auth/auth0, which OmniAuth handles before
+  # it gets here. A GET comes from a browser reloading that page mid-login or
+  # from an old link, so send it to the home page and its login button.
+  get '/auth/auth0', to: redirect('/')
   post '/logout' => 'auth0#logout'
   get '/auth/auth0/callback' => 'auth0#callback'
   get '/auth/failure' => 'auth0#failure'

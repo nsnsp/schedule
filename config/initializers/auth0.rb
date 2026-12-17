@@ -9,3 +9,12 @@ Rails.application.config.middleware.use OmniAuth::Builder do
            }
          )
 end
+
+# OmniAuth sends a failed login to /auth/failure with only an error code, such
+# as invalid_credentials, and drops the error behind it. Report that error to
+# Rollbar while it's still at hand, then redirect as usual.
+OmniAuth.config.on_failure = lambda do |env|
+  Rollbar.info(env['omniauth.error'] || 'Authentication error',
+               omniauth_error_type: env['omniauth.error.type'])
+  OmniAuth::FailureEndpoint.call(env)
+end

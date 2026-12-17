@@ -29,11 +29,10 @@ class Auth0Controller < ApplicationController
       failure_message: failure_message)
   end
 
+  # OmniAuth sends failed logins here, having reported why (see
+  # config/initializers/auth0.rb).
   def failure
-    Rollbar.info("Authentication error")
-
-    alert = request.params['message'].presence&.humanize || 'Login failed.'
-    redirect_to root_url, alert: alert
+    redirect_to root_url, alert: failure_alert(params[:message])
   end
 
   def logout
@@ -47,6 +46,18 @@ class Auth0Controller < ApplicationController
   end
 
   private
+
+  # invalid_credentials and csrf_detected rarely mean a wrong password: they
+  # come from a login code or state that was already used or has expired, as
+  # when a browser sends Auth0's redirect back twice. Trying again works.
+  def failure_alert(message)
+    case message
+    when 'invalid_credentials', 'csrf_detected'
+      "Your login didn't go through – please try again."
+    else
+      message.presence&.humanize || 'Login failed.'
+    end
+  end
 
   def evaluate_message(object, *args)
     object.is_a?(Proc) ? object.call(*args) : object

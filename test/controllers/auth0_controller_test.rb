@@ -52,7 +52,61 @@ class Auth0ControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test 'a GET of the login path goes to the home page instead of a 404' do
+    get '/auth/auth0'
+
+    assert_redirected_to '/'
+  end
+
+  test 'a POST to the login path still starts a login' do
+    post '/auth/auth0'
+
+    assert_redirected_to 'http://www.example.com/auth/auth0/callback'
+  end
+
+  test 'a failed login is reported with its cause and asks to try again' do
+    OmniAuth.config.mock_auth[:auth0] = :invalid_credentials
+
+    reports = capture_rollbar_info { get '/auth/auth0/callback' }
+
+    assert_equal [['Authentication error',
+                   { omniauth_error_type: :invalid_credentials }]], reports
+    assert_redirected_to '/auth/failure?message=invalid_credentials&strategy=auth0'
+    follow_redirect!
+    assert_redirected_to root_url
+    assert_equal "Your login didn't go through – please try again.",
+                 flash[:alert]
+  end
+
+  test 'Rollbar scrubs the login code and state from callback reports' do
+    extractor = Object.new.extend(Rollbar::RequestDataExtractor)
+    url = 'https://schedule.nsnsp.org/auth/auth0/callback?code=c0de&state=5tate'
+
+    assert_no_match(/c0de|5tate/, extractor.scrub_url(url, []))
+    assert_no_match(/c0de|5tate/,
+                    extractor.scrub_params({ 'code' => 'c0de',
+                                             'state' => '5tate' }, []).to_s)
+  end
+
+  test 'other login failures keep their message' do
+    get '/auth/failure', params: { message: 'access_denied' }
+
+    assert_redirected_to root_url
+    assert_equal 'Access denied', flash[:alert]
+  end
+
   private
+
+  # The arguments of each Rollbar.info call the block makes.
+  def capture_rollbar_info
+    reports = []
+    original = Rollbar.method(:info)
+    Rollbar.define_singleton_method(:info) { |*args| reports << args }
+    yield
+    reports
+  ensure
+    Rollbar.define_singleton_method(:info, original)
+  end
 
   def log_in(uid:, email_verified:, email: @user.email)
     OmniAuth.config.mock_auth[:auth0] = OmniAuth::AuthHash.new(
