@@ -61,7 +61,7 @@ class Auth0ControllerTest < ActionDispatch::IntegrationTest
   test 'a POST to the login path still starts a login' do
     post '/auth/auth0'
 
-    assert_redirected_to %r{\Ahttp://www.example.com/auth/auth0/callback}
+    assert_redirected_to 'http://www.example.com/auth/auth0/callback'
   end
 
   test 'a failed login is reported with its cause and asks to try again' do
