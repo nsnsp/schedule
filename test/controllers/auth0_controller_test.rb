@@ -52,6 +52,18 @@ class Auth0ControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test 'a GET of the login path goes to the home page instead of a 404' do
+    get '/auth/auth0'
+
+    assert_redirected_to '/'
+  end
+
+  test 'a POST to the login path still starts a login' do
+    post '/auth/auth0'
+
+    assert_redirected_to %r{\Ahttp://www.example.com/auth/auth0/callback}
+  end
+
   private
 
   def log_in(uid:, email_verified:, email: @user.email)
