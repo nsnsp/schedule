@@ -17,6 +17,11 @@ Rollbar.configure do |config|
   # make some automagic stuff work
   config.person_username_method = 'name'  # default is "username"
 
+  # Auth0 sends its one-time login code and state back to
+  # /auth/auth0/callback, and login failures are reported from there (see
+  # config/initializers/auth0.rb). Keep both out of Rollbar.
+  config.scrub_fields |= [:code, :state]
+
   # By default, Rollbar will try to call the `current_user` controller method
   # to fetch the logged-in user object, and then call that object's `id`,
   # `username`, and `email` methods to fetch those properties. To customize:

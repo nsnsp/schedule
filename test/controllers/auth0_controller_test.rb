@@ -78,6 +78,16 @@ class Auth0ControllerTest < ActionDispatch::IntegrationTest
                  flash[:alert]
   end
 
+  test 'Rollbar scrubs the login code and state from callback reports' do
+    extractor = Object.new.extend(Rollbar::RequestDataExtractor)
+    url = 'https://schedule.nsnsp.org/auth/auth0/callback?code=c0de&state=5tate'
+
+    assert_no_match(/c0de|5tate/, extractor.scrub_url(url, []))
+    assert_no_match(/c0de|5tate/,
+                    extractor.scrub_params({ 'code' => 'c0de',
+                                             'state' => '5tate' }, []).to_s)
+  end
+
   test 'other login failures keep their message' do
     get '/auth/failure', params: { message: 'access_denied' }
 
